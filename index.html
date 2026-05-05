@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Reaction Timer Game</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            height: 100vh;
+            margin: 0;
+            justify-content: center;
+            align-items: center;
+            background-color: #121212;
+            transition: background-color 0.2s;
+            color: #ffffff;
+        }
+        #gameContainer {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            background: #1e1e1e;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            max-width: 400px;
+            width: 90%;
+        }
+        h1 {
+            color: #ffffff;
+        }
+        #instruction {
+            margin: 20px 0;
+            font-size: 1.2em;
+            color: #b0b0b0;
+        }
+        #signal {
+            font-size: 3em;
+            margin: 20px 0;
+            height: 60px;
+            line-height: 60px;
+            display: none;
+        }
+        #startBtn {
+            padding: 12px 24px;
+            font-size: 1.1em;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        #startBtn:hover {
+            background: #45a049;
+        }
+        #result {
+            margin-top: 20px;
+            font-size: 1.2em;
+            min-height: 40px;
+            color: #ffffff;
+            width: 80%;
+            max-width: 250px;
+            text-align: center;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        #history {
+            margin-top: 20px;
+            text-align: center;
+            width: 80%;
+            max-width: 300px;
+        }
+        #history h2 {
+            margin-top: 0;
+            font-size: 1.1em;
+            color: #ffffff;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+        }
+        .history-item {
+            padding: 8px 12px;
+            margin: 4px auto;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.9em;
+            color: #e0e0e0;
+            display: block;
+            width: 100%;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <h1>Reaction Timer</h1>
+        <div id="instruction">Click "Start" and wait for the signal to turn green, then click as fast as you can!</div>
+        <div id="signal">CLICK!</div>
+        <button id="startBtn">Start</button>
+        <div id="result"></div>
+
+        <div id="history">
+            <h2>History (Last 10)</h2>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
+    <script>
+        const signal = document.getElementById('signal');
+        const startBtn = document.getElementById('startBtn');
+        const resultDiv = document.getElementById('result');
+        const instruction = document.getElementById('instruction');
+        const body = document.body;
+        const historyList = document.getElementById('historyList');
+
+        let startTime = null;
+        // Store reaction times with their color status: {time: number, color: string}
+        const reactionTimes = [];
+
+        startBtn.addEventListener('click', startGame);
+
+        function startGame() {
+            // Reset UI
+            signal.style.display = 'none';
+            resultDiv.textContent = '';
+            instruction.textContent = 'Wait for the signal...';
+            startBtn.disabled = true;
+            body.style.backgroundColor = '#121212';
+
+            // Random delay between 2000 and 5000 ms
+            const delay = 2000 + Math.random() * 3000;
+            setTimeout(() => {
+                showSignal();
+            }, delay);
+        }
+
+        function showSignal() {
+            startTime = performance.now();
+            signal.style.display = 'block';
+            body.style.backgroundColor = '#1b5e20'; // dark green
+            instruction.textContent = 'CLICK NOW!';
+
+            // Listen for mousedown (slightly more responsive than click)
+            function handleMouseDown() {
+                const reactionTime = performance.now() - startTime;
+                signal.style.display = 'none';
+                body.style.backgroundColor = '#121212';
+                instruction.textContent = `Your reaction time: ${Math.round(reactionTime)} ms`;
+                startBtn.disabled = false;
+
+                // Add to history
+                addToHistory(Math.round(reactionTime));
+
+                // Remove listener
+                body.removeEventListener('mousedown', handleMouseDown);
+            }
+            body.addEventListener('mousedown', handleMouseDown);
+        }
+
+        function addToHistory(time) {
+            // Add new time to the beginning of the array
+            reactionTimes.unshift(time);
+
+            // Keep only last 10 attempts
+            if (reactionTimes.length > 10) {
+                reactionTimes.pop();
+            }
+
+            // Update display
+            updateHistoryDisplay();
+        }
+
+        function updateHistoryDisplay() {
+            historyList.innerHTML = '';
+
+            if (reactionTimes.length === 0) {
+                historyList.innerHTML = '<div class="history-item">No attempts yet</div>';
+                return;
+            }
+
+            reactionTimes.forEach((time, index) => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                historyItem.textContent = `${index + 1}. ${time} ms`;
+
+                // Apply color coding based on when this item was inserted
+                // An item's color is determined by comparing it with the time that was more recent when it was added
+                // That is, compare reactionTimes[index] with reactionTimes[index + 1] (if it exists)
+                if (index < reactionTimes.length - 1) {
+                    const nextTime = reactionTimes[index + 1]; // More recent time
+                    if (time < nextTime) {
+                        // This attempt was quicker than the one after it (more recent) - green background
+                        historyItem.style.backgroundColor = '#2e7d32'; // dark green
+                        historyItem.style.color = '#ffffff';
+                    } else if (time > nextTime) {
+                        // This attempt was slower than the one after it (more recent) - red background
+                        historyItem.style.backgroundColor = '#c62828'; // dark red
+                        historyItem.style.color = '#ffffff';
+                    }
+                    // If equal, keep default styling
+                }
+                // For the most recent item (last in array, index = length-1), there's no next time to compare to
+                // So it keeps default styling until next update when it can be compared
+
+                historyList.appendChild(historyItem);
+            });
+        }
+    </script>
+</body>
+</html>
