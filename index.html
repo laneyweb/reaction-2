@@ -52,19 +52,8 @@
         #startBtn:hover {
             background: #45a049;
         }
-        #result {
-            margin-top: 20px;
-            font-size: 1.2em;
-            min-height: 40px;
-            color: #ffffff;
-            width: 80%;
-            max-width: 250px;
-            text-align: center;
-            margin-left: auto;
-            margin-right: auto;
-        }
         #history {
-            margin-top: 20px;
+            margin: 10px auto;
             text-align: center;
             width: 80%;
             max-width: 300px;
@@ -84,7 +73,7 @@
             font-size: 0.9em;
             color: #e0e0e0;
             display: block;
-            width: 100%;
+            width: 40%;
             text-align: center;
             box-sizing: border-box;
         }
@@ -99,7 +88,6 @@
         <div id="instruction">Click "Start" and wait for the signal to turn green, then click as fast as you can!</div>
         <div id="signal">CLICK!</div>
         <button id="startBtn">Start</button>
-        <div id="result"></div>
 
         <div id="history">
             <h2>History (Last 10)</h2>
@@ -110,7 +98,6 @@
     <script>
         const signal = document.getElementById('signal');
         const startBtn = document.getElementById('startBtn');
-        const resultDiv = document.getElementById('result');
         const instruction = document.getElementById('instruction');
         const body = document.body;
         const historyList = document.getElementById('historyList');
@@ -124,7 +111,6 @@
         function startGame() {
             // Reset UI
             signal.style.display = 'none';
-            resultDiv.textContent = '';
             instruction.textContent = 'Wait for the signal...';
             startBtn.disabled = true;
             body.style.backgroundColor = '#121212';
